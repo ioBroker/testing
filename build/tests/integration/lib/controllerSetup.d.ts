@@ -40,6 +40,15 @@ export declare class ControllerSetup {
     createTestDirPackageJson(controllerVersion: string): Record<string, any>;
     prepareTestDir(controllerVersion?: string): Promise<void>;
     /**
+     * Tests if `setup first` has to be called after `npm i`: always for an installation that existed already, to clean
+     * its databases and config. For a new one only if the installation did not create the config: js-controller >= 8
+     * has no install script any more (it runs `setup first` on its first start, but the tests never start the
+     * controller), and older ones only run it if npm allows it.
+     *
+     * @param wasJsControllerInstalled If JS-Controller was installed before `npm i`
+     */
+    needsSetupFirst(wasJsControllerInstalled: boolean): Promise<boolean>;
+    /**
      * Tests if JS-Controller is already installed
      */
     isJsControllerInstalled(): Promise<boolean>;
