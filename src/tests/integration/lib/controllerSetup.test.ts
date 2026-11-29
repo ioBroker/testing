@@ -175,3 +175,35 @@ describe('ControllerSetup.createTestDirPackageJson()', () => {
         });
     });
 });
+
+describe('ControllerSetup.needsSetupFirst()', () => {
+    let tmp: string;
+    let adapterDir: string;
+    let testDir: string;
+
+    beforeEach(() => {
+        tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'testing-setup-'));
+        adapterDir = path.join(tmp, 'ioBroker.demo');
+        testDir = path.join(tmp, 'test');
+        fs.outputJSONSync(path.join(adapterDir, 'package.json'), { name: 'iobroker.demo', version: '0.0.1' });
+        fs.outputJSONSync(path.join(adapterDir, 'io-package.json'), { common: { name: 'demo' } });
+    });
+
+    afterEach(() => {
+        fs.removeSync(tmp);
+    });
+
+    it('runs setup first for an installation that existed already, to clean it', async () => {
+        fs.outputJSONSync(path.join(getTestDataDir('iobroker', testDir), 'iobroker.json'), {});
+        expect(await new ControllerSetup(adapterDir, testDir).needsSetupFirst(true)).to.equal(true);
+    });
+
+    it('runs setup first for a new installation without a config, as of js-controller 8 (no install script)', async () => {
+        expect(await new ControllerSetup(adapterDir, testDir).needsSetupFirst(false)).to.equal(true);
+    });
+
+    it('does not run it again when the install script of an older js-controller created the config', async () => {
+        fs.outputJSONSync(path.join(getTestDataDir('iobroker', testDir), 'iobroker.json'), {});
+        expect(await new ControllerSetup(adapterDir, testDir).needsSetupFirst(false)).to.equal(false);
+    });
+});

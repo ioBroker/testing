@@ -4,6 +4,9 @@
 	PLACEHOLDER for the next version:
 	## **WORK IN PROGRESS**
 -->
+## **WORK IN PROGRESS**
+* (@GermanBluefox) Fixed: the integration tests with js-controller 8 got no database and no `iobroker.json` on a new test installation. js-controller 8 has no install script any more (npm >= 12 skips them anyway), it runs `setup first` on its first start instead, but the tests never start the controller (ioBroker/ioBroker.js-controller#3673). `setup first` is now also called after `npm i` when the installation did not create `iobroker.json`; with an older js-controller whose install script did it, nothing changes
+
 ## 6.3.3 (2026-11-23)
 * (@GermanBluefox) Fixed: `harness.stopAdapter()` hung with js-controller >= 8.0.0-alpha.23, because since then the adapter only accepts a `sigKill` from the controller of its own host (ioBroker/ioBroker.js-controller#3568) and the harness sent it from `system.host.testing`. The `sigKill` now comes from the host name the adapter process resolves (`IOB_HOSTNAME`, `system.hostname` of the system config, the host name of the OS), so the adapter stops right away instead of being killed after the stop timeout (#757)
 

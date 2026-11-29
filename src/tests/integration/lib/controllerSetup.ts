@@ -114,7 +114,7 @@ export class ControllerSetup {
                 tsx: '^4.20.0',
             },
             // npm >= 12 blocks dependency install scripts by default:
-            // - js-controller needs its install script ("setup first") to create the database
+            // - js-controller < 8 runs "setup first" in its install script (>= 8 has none, `prepareTestDir` calls it)
             // - esbuild (used by tsx) downloads its binary
             allowScripts: {
                 [`${this.appName}.js-controller`]: true,
@@ -173,8 +173,8 @@ export class ControllerSetup {
             cwd: this.testDir,
             stderr: 'pipe',
         });
-        // Prepare/clean the databases and config
-        if (wasJsControllerInstalled) {
+        // Prepare/clean the databases and config, or create them if the installation did not
+        if (await this.needsSetupFirst(wasJsControllerInstalled)) {
             await this.setupJsController();
         }
 
@@ -182,6 +182,23 @@ export class ControllerSetup {
         await this.saveInstalledControllerVersion(controllerVersion);
 
         debug('  => done!');
+    }
+
+    /**
+     * Tests if `setup first` has to be called after `npm i`: always for an installation that existed already, to clean
+     * its databases and config. For a new one only if the installation did not create the config: js-controller >= 8
+     * has no install script any more (it runs `setup first` on its first start, but the tests never start the
+     * controller), and older ones only run it if npm allows it.
+     *
+     * @param wasJsControllerInstalled If JS-Controller was installed before `npm i`
+     */
+    public async needsSetupFirst(wasJsControllerInstalled: boolean): Promise<boolean> {
+        if (wasJsControllerInstalled) {
+            return true;
+        }
+        const hasConfig = await pathExists(path.join(this.testDataDir, `${this.appName}.json`));
+        debug(`Config of JS-Controller created by the installation: ${hasConfig}`);
+        return !hasConfig;
     }
 
     /**
