@@ -47,7 +47,7 @@
     "@iobroker/adapter-core": "^3.4.3",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/types": "^7.2.5",
-    "@tsconfig/node18": "^18.2.7",
+    "@tsconfig/node18": "^18.2.8",
     "@types/debug": "^4.1.13",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^22.20.5",
