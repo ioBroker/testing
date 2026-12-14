@@ -4,7 +4,7 @@
 	PLACEHOLDER for the next version:
 	## **WORK IN PROGRESS**
 -->
-## **WORK IN PROGRESS**
+## 6.3.5 (2026-12-14)
 * (@GermanBluefox) Fixed: on Node.js 22 below 22.22.2 the integration tests could not install JS-Controller, because the default `dev` build (js-controller 8) needs Node.js >= 22.22.2 and the test installation uses `engine-strict`. Without a `controllerVersion`, js-controller 7.2.5 is installed there now, like 7.2.2 on Node.js <= 20
 * (@GermanBluefox) Updated the dependencies: `axios` 1.22 and `@types/sinon` 22.0.2; for development `@iobroker/types` 8.0.0 and the TypeScript base config for Node.js 22
 
