@@ -28,6 +28,46 @@ export interface ExecuteCommandResult {
     error?: Error;
 }
 
+/**
+ * Builds the message of an error for a command that did not succeed: why (could not be started, exit code or
+ * signal) and what it wrote to stderr, if that was piped
+ *
+ * @param description What the command was supposed to do, e.g. "Installing JS-Controller (npm i)"
+ * @param result The result of `executeCommand`
+ * @param reason (optional) Why it failed, if not because of the result, e.g. a missing file after exit code 0
+ */
+export function describeCommandFailure(description: string, result: ExecuteCommandResult, reason?: string): string {
+    let why: string;
+    if (reason) {
+        why = reason;
+    } else if (result.error) {
+        why = `could not be started: ${result.error.message}`;
+    } else if (result.signal) {
+        why = `terminated by signal ${result.signal}`;
+    } else {
+        why = `exit code ${result.exitCode}`;
+    }
+    let message = `${description} failed (${why})!`;
+    const stderr = result.stderr?.trim();
+    if (stderr) {
+        message += `\nstderr:\n${stderr}`;
+    }
+    return message;
+}
+
+/**
+ * Throws an error with the reason and the stderr of the command, if it could not be started or did not exit with code 0
+ *
+ * @param description What the command was supposed to do, e.g. "Installing JS-Controller (npm i)"
+ * @param result The result of `executeCommand`
+ */
+export function assertCommandSucceeded(description: string, result: ExecuteCommandResult): void {
+    if (!result.error && result.exitCode === 0) {
+        return;
+    }
+    throw new Error(describeCommandFailure(description, result));
+}
+
 export function executeCommand(
     command: string,
     options?: Partial<ExecuteCommandOptions>,

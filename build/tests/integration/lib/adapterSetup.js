@@ -101,10 +101,14 @@ class AdapterSetup {
         // won't grab the cached files.
         // See https://github.com/ioBroker/testing/issues/612
         debug('Removing the adapter from package-lock.json');
-        await (0, executeCommand_1.executeCommand)('npm', ['uninstall', this.adapterFullName, '--package-lock-only', '--omit=dev'], {
+        const uninstallResult = await (0, executeCommand_1.executeCommand)('npm', ['uninstall', this.adapterFullName, '--package-lock-only', '--omit=dev'], {
             cwd: this.testDir,
             stderr: 'pipe',
         });
+        if (uninstallResult.error || uninstallResult.exitCode !== 0) {
+            // Not fatal: the installation below still works, it may only install an older cached version of the adapter
+            console.warn((0, executeCommand_1.describeCommandFailure)(`Removing ${this.adapterFullName} from package-lock.json (npm uninstall --package-lock-only in ${this.testDir})`, uninstallResult));
+        }
         // Complete the package.json, so npm can do it's magic
         debug('Saving the adapter in package.json');
         const packageJsonPath = path.join(this.testDir, 'package.json');
@@ -124,10 +128,18 @@ class AdapterSetup {
         }
         debug('Installing adapter');
         // Defer to npm to install the controller (if it wasn't already)
-        await (0, executeCommand_1.executeCommand)('npm', ['i', '--omit=dev'], {
+        const installResult = await (0, executeCommand_1.executeCommand)('npm', ['i', '--omit=dev'], {
             cwd: this.testDir,
             stderr: 'pipe',
         });
+        const installDescription = `Installing the adapter ${this.adapterFullName} (npm i --omit=dev in ${this.testDir})`;
+        (0, executeCommand_1.assertCommandSucceeded)(installDescription, installResult);
+        if (installResult.stderr?.trim()) {
+            debug(`npm i stderr:\n${installResult.stderr.trim()}`);
+        }
+        if (!(await (0, fs_extra_1.pathExists)(this.testAdapterDir))) {
+            throw new Error((0, executeCommand_1.describeCommandFailure)(installDescription, installResult, `exit code 0, but ${this.testAdapterDir} does not exist`));
+        }
         debug('  => done!');
     }
     /**

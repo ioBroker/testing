@@ -4,7 +4,7 @@ import { emptyDir, ensureDir, pathExists, readFile, unlink, writeFile, writeJSON
 import { Socket } from 'node:net';
 import * as path from 'node:path';
 import { getAdapterName, getAppName } from '../../../lib/adapterTools';
-import { executeCommand } from '../../../lib/executeCommand';
+import { assertCommandSucceeded, describeCommandFailure, executeCommand } from '../../../lib/executeCommand';
 import type { DBConnection } from './dbConnection';
 import { getTestAdapterDir, getTestControllerDir, getTestDBDir, getTestDataDir, getTestLogDir } from './tools';
 import { DEFAULT_TEST_PORTS, type TestPorts } from './ports';
@@ -208,10 +208,24 @@ export class ControllerSetup {
         const wasJsControllerInstalled = await this.isJsControllerInstalled();
         // Defer to npm to install the controller (if it wasn't already)
         debug('(Re-)installing JS Controller...');
-        await executeCommand('npm', ['i', '--omit=dev'], {
+        const installResult = await executeCommand('npm', ['i', '--omit=dev'], {
             cwd: this.testDir,
             stderr: 'pipe',
         });
+        const installDescription = `Installing JS-Controller "${controllerVersion}" (npm i --omit=dev in ${this.testDir})`;
+        assertCommandSucceeded(installDescription, installResult);
+        if (installResult.stderr?.trim()) {
+            debug(`npm i stderr:\n${installResult.stderr.trim()}`);
+        }
+        if (!(await pathExists(this.testControllerDir))) {
+            throw new Error(
+                describeCommandFailure(
+                    installDescription,
+                    installResult,
+                    `exit code 0, but ${this.testControllerDir} does not exist`,
+                ),
+            );
+        }
         // Prepare/clean the databases and config, or create them if the installation did not
         if (await this.needsSetupFirst(wasJsControllerInstalled)) {
             await this.setupJsController();

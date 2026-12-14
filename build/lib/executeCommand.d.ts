@@ -22,6 +22,22 @@ export interface ExecuteCommandResult {
     /** The error that prevented the process from being spawned, if it could not be started at all */
     error?: Error;
 }
+/**
+ * Builds the message of an error for a command that did not succeed: why (could not be started, exit code or
+ * signal) and what it wrote to stderr, if that was piped
+ *
+ * @param description What the command was supposed to do, e.g. "Installing JS-Controller (npm i)"
+ * @param result The result of `executeCommand`
+ * @param reason (optional) Why it failed, if not because of the result, e.g. a missing file after exit code 0
+ */
+export declare function describeCommandFailure(description: string, result: ExecuteCommandResult, reason?: string): string;
+/**
+ * Throws an error with the reason and the stderr of the command, if it could not be started or did not exit with code 0
+ *
+ * @param description What the command was supposed to do, e.g. "Installing JS-Controller (npm i)"
+ * @param result The result of `executeCommand`
+ */
+export declare function assertCommandSucceeded(description: string, result: ExecuteCommandResult): void;
 export declare function executeCommand(command: string, options?: Partial<ExecuteCommandOptions>): Promise<ExecuteCommandResult>;
 /**
  * Executes a command and returns the exit code and (if requested) the stdout
