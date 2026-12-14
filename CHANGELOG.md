@@ -4,6 +4,10 @@
 	PLACEHOLDER for the next version:
 	## **WORK IN PROGRESS**
 -->
+## **WORK IN PROGRESS**
+* (@GermanBluefox) Fixed: on Node.js 22 below 22.22.2 the integration tests could not install JS-Controller, because the default `dev` build (js-controller 8) needs Node.js >= 22.22.2 and the test installation uses `engine-strict`. Without a `controllerVersion`, js-controller 7.2.5 is installed there now, like 7.2.2 on Node.js <= 20
+* (@GermanBluefox) Updated the dependencies: `axios` 1.22 and `@types/sinon` 22.0.2; for development `@iobroker/types` 8.0.0 and the TypeScript base config for Node.js 22
+
 ## 6.3.4 (2026-11-29)
 * (@GermanBluefox) Fixed: the integration tests with js-controller 8 got no database and no `iobroker.json` on a new test installation. js-controller 8 has no install script any more (npm >= 12 skips them anyway), it runs `setup first` on its first start instead, but the tests never start the controller (ioBroker/ioBroker.js-controller#3673). `setup first` is now also called after `npm i` when the installation did not create `iobroker.json`; with an older js-controller whose install script did it, nothing changes
 
