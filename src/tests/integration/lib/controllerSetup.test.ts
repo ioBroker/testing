@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import * as fs from 'fs-extra';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { ControllerSetup } from './controllerSetup';
+import { ControllerSetup, getDefaultControllerVersion } from './controllerSetup';
 import { DBConnection } from './dbConnection';
 import { createLogger } from './logger';
 import { getTestDataDir } from './tools';
@@ -134,6 +134,31 @@ describe('ControllerSetup.disableDiagnosticReporting()', () => {
         } as unknown as DBConnection;
         await setup.disableDiagnosticReporting(db);
         expect(written).to.have.length(0);
+    });
+});
+
+describe('getDefaultControllerVersion()', () => {
+    it('installs the dev build of JS-Controller on Node.js versions it supports', () => {
+        expect(getDefaultControllerVersion('22.22.2')).to.equal('dev');
+        expect(getDefaultControllerVersion('22.23.0')).to.equal('dev');
+        expect(getDefaultControllerVersion('24.0.0')).to.equal('dev');
+        expect(getDefaultControllerVersion('26.1.0')).to.equal('dev');
+    });
+
+    it('installs js-controller 7.2.5 on Node.js 22 below 22.22.2, which js-controller 8 does not support', () => {
+        expect(getDefaultControllerVersion('22.0.0')).to.equal('7.2.5');
+        expect(getDefaultControllerVersion('22.19.0')).to.equal('7.2.5');
+        expect(getDefaultControllerVersion('22.22.1')).to.equal('7.2.5');
+    });
+
+    it('installs js-controller 7.2.2 on Node.js 18 and 20', () => {
+        expect(getDefaultControllerVersion('18.20.8')).to.equal('7.2.2');
+        expect(getDefaultControllerVersion('20.19.5')).to.equal('7.2.2');
+    });
+
+    it('accepts a leading v', () => {
+        expect(getDefaultControllerVersion('v22.21.0')).to.equal('7.2.5');
+        expect(getDefaultControllerVersion('v24.11.1')).to.equal('dev');
     });
 });
 

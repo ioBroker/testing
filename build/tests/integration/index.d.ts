@@ -8,8 +8,10 @@ export interface TestAdapterOptions {
     waitBeforeStartupSuccess?: number;
     /**
      * Which JS-Controller version or dist-tag should be used for the tests.
-     * Default: `dev`, except on Node.js <= 20 where it defaults to `7.2.2`, the last
-     * js-controller version that still supports Node.js 18 and 20.
+     * Default: `dev` (the nightly build of the next js-controller version). On Node.js versions the `dev` build
+     * does not support, the last js-controller version that does: `7.2.2` on Node.js <= 20 and `7.2.5` on
+     * Node.js 22 below 22.22.2 (js-controller 8 needs Node.js >= 22.22.2).
+     * Use `latest` to test against the current js-controller release.
      * This should only be changed during active development.
      */
     controllerVersion?: string;
