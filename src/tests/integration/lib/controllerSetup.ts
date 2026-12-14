@@ -11,6 +11,48 @@ import { DEFAULT_TEST_PORTS, type TestPorts } from './ports';
 
 const debug = debugModule('testing:integration:ControllerSetup');
 
+/**
+ * Tests if the Node.js version `version` (e.g. `22.21.0`) is lower than `major.minor.patch`
+ *
+ * @param version The Node.js version to test, with or without the leading `v`
+ * @param major Major version to compare with
+ * @param minor Minor version to compare with
+ * @param patch Patch version to compare with
+ */
+function isNodeVersionLowerThan(version: string, major: number, minor: number, patch: number): boolean {
+    const [vMajor = 0, vMinor = 0, vPatch = 0] = version
+        .replace(/^v/, '')
+        .split('.')
+        .map(part => parseInt(part, 10) || 0);
+    if (vMajor !== major) {
+        return vMajor < major;
+    }
+    if (vMinor !== minor) {
+        return vMinor < minor;
+    }
+    return vPatch < patch;
+}
+
+/**
+ * Returns the JS-Controller version (or dist-tag) the integration tests install when no `controllerVersion` is set.
+ * This is the `dev` tag (the nightly build of the next JS-Controller version), so adapters are tested against
+ * upcoming changes early. On a Node.js version that the `dev` build no longer supports, it is the last
+ * JS-Controller version that still does, because `engine-strict` would make the installation fail:
+ * - js-controller 7.2.3 dropped Node.js 18 and 20 => `7.2.2`
+ * - js-controller 8 needs Node.js >= 22.22.2 => `7.2.5` on older Node.js 22 versions
+ *
+ * @param nodeVersion The Node.js version the tests run on, e.g. `process.versions.node`
+ */
+export function getDefaultControllerVersion(nodeVersion: string): string {
+    if (isNodeVersionLowerThan(nodeVersion, 22, 0, 0)) {
+        return '7.2.2';
+    }
+    if (isNodeVersionLowerThan(nodeVersion, 22, 22, 2)) {
+        return '7.2.5';
+    }
+    return 'dev';
+}
+
 /** Options for {@link ControllerSetup.setupSystemConfig} */
 export interface SystemConfigOptions {
     /** The ports to move the DBs to (default: 19001 / 19000) */
@@ -127,11 +169,8 @@ export class ControllerSetup {
     public async prepareTestDir(controllerVersion?: string): Promise<void> {
         const nodeMajorVersion = parseInt(process.versions.node.split('.')[0], 10);
 
-        // js-controller 7.2.3 dropped support for Node.js 18 and 20. If no specific
-        // version was requested, and we are running on such a Node.js version, pin
-        // js-controller to the last version that still supports it.
         if (!controllerVersion) {
-            controllerVersion = nodeMajorVersion <= 20 ? '7.2.2' : 'dev';
+            controllerVersion = getDefaultControllerVersion(process.versions.node);
         }
 
         debug(`Preparing the test directory. JS-Controller version: "${controllerVersion}"...`);

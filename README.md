@@ -62,6 +62,8 @@ tests.integration(path.join(__dirname, ".."), {
 	allowedExitCodes: [11],
 
 	// To test against a different version of JS-Controller, you can change the version or dist-tag here.
+	// By default, the `dev` build (the nightly build of the next JS-Controller version) is installed, or on older
+	// Node.js versions the last JS-Controller version that supports them: 7.2.5 on Node.js 22 below 22.22.2, 7.2.2 on Node.js <= 20.
 	// Make sure to remove this setting when you're done testing.
 	controllerVersion: "latest", // or a specific version like "4.0.1"
 

@@ -1,5 +1,16 @@
 import type { DBConnection } from './dbConnection';
 import { type TestPorts } from './ports';
+/**
+ * Returns the JS-Controller version (or dist-tag) the integration tests install when no `controllerVersion` is set.
+ * This is the `dev` tag (the nightly build of the next JS-Controller version), so adapters are tested against
+ * upcoming changes early. On a Node.js version that the `dev` build no longer supports, it is the last
+ * JS-Controller version that still does, because `engine-strict` would make the installation fail:
+ * - js-controller 7.2.3 dropped Node.js 18 and 20 => `7.2.2`
+ * - js-controller 8 needs Node.js >= 22.22.2 => `7.2.5` on older Node.js 22 versions
+ *
+ * @param nodeVersion The Node.js version the tests run on, e.g. `process.versions.node`
+ */
+export declare function getDefaultControllerVersion(nodeVersion: string): string;
 /** Options for {@link ControllerSetup.setupSystemConfig} */
 export interface SystemConfigOptions {
     /** The ports to move the DBs to (default: 19001 / 19000) */
