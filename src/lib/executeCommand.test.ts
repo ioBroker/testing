@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { executeCommand } from './executeCommand';
+import { assertCommandSucceeded, describeCommandFailure, executeCommand } from './executeCommand';
 
 describe('executeCommand', () => {
     it('should resolve with the exit code and the piped stdout', async () => {
@@ -43,5 +43,62 @@ describe('executeCommand', () => {
         });
         expect(result.error).to.be.instanceOf(Error);
         expect(result.exitCode).to.be.undefined;
+    });
+});
+
+describe('describeCommandFailure()', () => {
+    it('names the exit code and appends the stderr', () => {
+        const message = describeCommandFailure('Installing JS-Controller (npm i)', {
+            exitCode: 1,
+            stderr: 'npm error code ETARGET\nnpm error notarget No matching version\n',
+        });
+        expect(message).to.equal(
+            'Installing JS-Controller (npm i) failed (exit code 1)!\nstderr:\nnpm error code ETARGET\nnpm error notarget No matching version',
+        );
+    });
+
+    it('names the error when the command could not be started', () => {
+        const message = describeCommandFailure('Installing JS-Controller (npm i)', {
+            error: new Error('spawn npm ENOENT'),
+        });
+        expect(message).to.equal('Installing JS-Controller (npm i) failed (could not be started: spawn npm ENOENT)!');
+    });
+
+    it('names the signal when the command was terminated', () => {
+        const message = describeCommandFailure('Installing JS-Controller (npm i)', { signal: 'SIGTERM' });
+        expect(message).to.equal('Installing JS-Controller (npm i) failed (terminated by signal SIGTERM)!');
+    });
+
+    it('uses the given reason instead of the result', () => {
+        const message = describeCommandFailure(
+            'Installing JS-Controller (npm i)',
+            { exitCode: 0, stderr: 'npm warn something' },
+            'exit code 0, but node_modules/iobroker.js-controller does not exist',
+        );
+        expect(message).to.equal(
+            'Installing JS-Controller (npm i) failed (exit code 0, but node_modules/iobroker.js-controller does not exist)!\nstderr:\nnpm warn something',
+        );
+    });
+});
+
+describe('assertCommandSucceeded()', () => {
+    it('does not throw for exit code 0', () => {
+        expect(() => assertCommandSucceeded('npm i', { exitCode: 0, stderr: 'npm warn deprecated' })).not.to.throw();
+    });
+
+    it('throws with the exit code and the stderr for another exit code', () => {
+        expect(() => assertCommandSucceeded('npm i', { exitCode: 1, stderr: 'npm error EBADENGINE' })).to.throw(
+            /npm i failed \(exit code 1\)!\nstderr:\nnpm error EBADENGINE/,
+        );
+    });
+
+    it('throws when the command could not be started', () => {
+        expect(() => assertCommandSucceeded('npm i', { error: new Error('spawn npm ENOENT') })).to.throw(
+            'could not be started: spawn npm ENOENT',
+        );
+    });
+
+    it('throws when the command was terminated by a signal', () => {
+        expect(() => assertCommandSucceeded('npm i', { signal: 'SIGKILL' })).to.throw('terminated by signal SIGKILL');
     });
 });

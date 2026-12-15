@@ -1,11 +1,16 @@
-import { expect } from 'chai';
+import { expect, use } from 'chai';
+import chaiAsPromised from 'chai-as-promised';
 import * as fs from 'fs-extra';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ControllerSetup, getDefaultControllerVersion } from './controllerSetup';
 import { DBConnection } from './dbConnection';
 import { createLogger } from './logger';
-import { getTestDataDir } from './tools';
+import * as sinon from 'sinon';
+import * as executeCommandModule from '../../../lib/executeCommand';
+import { getTestControllerDir, getTestDataDir } from './tools';
+
+use(chaiAsPromised);
 
 describe('ControllerSetup.setupSystemConfig()', () => {
     let tmp: string;
@@ -230,5 +235,59 @@ describe('ControllerSetup.needsSetupFirst()', () => {
     it('does not run it again when the install script of an older js-controller created the config', async () => {
         fs.outputJSONSync(path.join(getTestDataDir('iobroker', testDir), 'iobroker.json'), {});
         expect(await new ControllerSetup(adapterDir, testDir).needsSetupFirst(false)).to.equal(false);
+    });
+});
+
+describe('ControllerSetup.prepareTestDir()', () => {
+    let tmp: string;
+    let adapterDir: string;
+    let testDir: string;
+    let executeCommand: sinon.SinonStub;
+
+    beforeEach(() => {
+        tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'testing-install-'));
+        adapterDir = path.join(tmp, 'ioBroker.demo');
+        testDir = path.join(tmp, 'test');
+        fs.outputJSONSync(path.join(adapterDir, 'package.json'), { name: 'iobroker.demo', version: '0.0.1' });
+        fs.outputJSONSync(path.join(adapterDir, 'io-package.json'), { common: { name: 'demo' } });
+        executeCommand = sinon.stub(executeCommandModule, 'executeCommand');
+    });
+
+    afterEach(() => {
+        sinon.restore();
+        fs.removeSync(tmp);
+    });
+
+    it('fails with the exit code and the stderr of npm when npm i fails', async () => {
+        executeCommand.resolves({
+            exitCode: 1,
+            stderr: 'npm error code ETARGET\nnpm error notarget No matching version found for iobroker.js-controller@9.9.9.\n',
+        });
+        await expect(new ControllerSetup(adapterDir, testDir).prepareTestDir('9.9.9')).to.be.rejectedWith(
+            /Installing JS-Controller "9\.9\.9" \(npm i --omit=dev in .+\) failed \(exit code 1\)!\nstderr:\nnpm error code ETARGET\nnpm error notarget No matching version/,
+        );
+        sinon.assert.calledOnce(executeCommand);
+    });
+
+    it('fails when npm i exits with code 0 but did not install JS-Controller', async () => {
+        executeCommand.resolves({ exitCode: 0, stderr: 'npm warn some warning\n' });
+        await expect(new ControllerSetup(adapterDir, testDir).prepareTestDir('7.2.2')).to.be.rejectedWith(
+            /failed \(exit code 0, but .+iobroker\.js-controller does not exist\)!\nstderr:\nnpm warn some warning/,
+        );
+    });
+
+    it('runs setup first after npm i installed JS-Controller', async () => {
+        executeCommand.callsFake((command: string) => {
+            if (command === 'npm') {
+                fs.ensureDirSync(getTestControllerDir('iobroker', testDir));
+            }
+            return Promise.resolve({ exitCode: 0, stderr: '' });
+        });
+        await new ControllerSetup(adapterDir, testDir).prepareTestDir('7.2.2');
+        expect(executeCommand.getCalls().map(call => call.args[1])).to.deep.equal([
+            ['i', '--omit=dev'],
+            ['iobroker.js', 'stop'],
+            ['iobroker.js', 'setup', 'first', '--console'],
+        ]);
     });
 });

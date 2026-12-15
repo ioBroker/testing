@@ -1,8 +1,51 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.describeCommandFailure = describeCommandFailure;
+exports.assertCommandSucceeded = assertCommandSucceeded;
 exports.executeCommand = executeCommand;
 const node_child_process_1 = require("node:child_process");
 const isWindows = /^win/.test(process.platform);
+/**
+ * Builds the message of an error for a command that did not succeed: why (could not be started, exit code or
+ * signal) and what it wrote to stderr, if that was piped
+ *
+ * @param description What the command was supposed to do, e.g. "Installing JS-Controller (npm i)"
+ * @param result The result of `executeCommand`
+ * @param reason (optional) Why it failed, if not because of the result, e.g. a missing file after exit code 0
+ */
+function describeCommandFailure(description, result, reason) {
+    let why;
+    if (reason) {
+        why = reason;
+    }
+    else if (result.error) {
+        why = `could not be started: ${result.error.message}`;
+    }
+    else if (result.signal) {
+        why = `terminated by signal ${result.signal}`;
+    }
+    else {
+        why = `exit code ${result.exitCode}`;
+    }
+    let message = `${description} failed (${why})!`;
+    const stderr = result.stderr?.trim();
+    if (stderr) {
+        message += `\nstderr:\n${stderr}`;
+    }
+    return message;
+}
+/**
+ * Throws an error with the reason and the stderr of the command, if it could not be started or did not exit with code 0
+ *
+ * @param description What the command was supposed to do, e.g. "Installing JS-Controller (npm i)"
+ * @param result The result of `executeCommand`
+ */
+function assertCommandSucceeded(description, result) {
+    if (!result.error && result.exitCode === 0) {
+        return;
+    }
+    throw new Error(describeCommandFailure(description, result));
+}
 /**
  * Executes a command and returns the exit code and (if requested) the stdout
  *

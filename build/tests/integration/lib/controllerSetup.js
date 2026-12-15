@@ -222,10 +222,18 @@ class ControllerSetup {
         const wasJsControllerInstalled = await this.isJsControllerInstalled();
         // Defer to npm to install the controller (if it wasn't already)
         debug('(Re-)installing JS Controller...');
-        await (0, executeCommand_1.executeCommand)('npm', ['i', '--omit=dev'], {
+        const installResult = await (0, executeCommand_1.executeCommand)('npm', ['i', '--omit=dev'], {
             cwd: this.testDir,
             stderr: 'pipe',
         });
+        const installDescription = `Installing JS-Controller "${controllerVersion}" (npm i --omit=dev in ${this.testDir})`;
+        (0, executeCommand_1.assertCommandSucceeded)(installDescription, installResult);
+        if (installResult.stderr?.trim()) {
+            debug(`npm i stderr:\n${installResult.stderr.trim()}`);
+        }
+        if (!(await (0, fs_extra_1.pathExists)(this.testControllerDir))) {
+            throw new Error((0, executeCommand_1.describeCommandFailure)(installDescription, installResult, `exit code 0, but ${this.testControllerDir} does not exist`));
+        }
         // Prepare/clean the databases and config, or create them if the installation did not
         if (await this.needsSetupFirst(wasJsControllerInstalled)) {
             await this.setupJsController();

@@ -3,7 +3,7 @@ import debugModule from 'debug';
 import { copy, pathExists, readJSON, remove, unlink, writeJSON } from 'fs-extra';
 import * as path from 'node:path';
 import { getAdapterDependencies, getAdapterFullName, getAdapterName, getAppName } from '../../../lib/adapterTools';
-import { executeCommand } from '../../../lib/executeCommand';
+import { assertCommandSucceeded, describeCommandFailure, executeCommand } from '../../../lib/executeCommand';
 import type { DBConnection } from './dbConnection';
 import { getTestAdapterDir, getTestControllerDir } from './tools';
 const debug = debugModule('testing:integration:AdapterSetup');
@@ -71,10 +71,23 @@ export class AdapterSetup {
         // won't grab the cached files.
         // See https://github.com/ioBroker/testing/issues/612
         debug('Removing the adapter from package-lock.json');
-        await executeCommand('npm', ['uninstall', this.adapterFullName, '--package-lock-only', '--omit=dev'], {
-            cwd: this.testDir,
-            stderr: 'pipe',
-        });
+        const uninstallResult = await executeCommand(
+            'npm',
+            ['uninstall', this.adapterFullName, '--package-lock-only', '--omit=dev'],
+            {
+                cwd: this.testDir,
+                stderr: 'pipe',
+            },
+        );
+        if (uninstallResult.error || uninstallResult.exitCode !== 0) {
+            // Not fatal: the installation below still works, it may only install an older cached version of the adapter
+            console.warn(
+                describeCommandFailure(
+                    `Removing ${this.adapterFullName} from package-lock.json (npm uninstall --package-lock-only in ${this.testDir})`,
+                    uninstallResult,
+                ),
+            );
+        }
 
         // Complete the package.json, so npm can do it's magic
         debug('Saving the adapter in package.json');
@@ -97,10 +110,24 @@ export class AdapterSetup {
 
         debug('Installing adapter');
         // Defer to npm to install the controller (if it wasn't already)
-        await executeCommand('npm', ['i', '--omit=dev'], {
+        const installResult = await executeCommand('npm', ['i', '--omit=dev'], {
             cwd: this.testDir,
             stderr: 'pipe',
         });
+        const installDescription = `Installing the adapter ${this.adapterFullName} (npm i --omit=dev in ${this.testDir})`;
+        assertCommandSucceeded(installDescription, installResult);
+        if (installResult.stderr?.trim()) {
+            debug(`npm i stderr:\n${installResult.stderr.trim()}`);
+        }
+        if (!(await pathExists(this.testAdapterDir))) {
+            throw new Error(
+                describeCommandFailure(
+                    installDescription,
+                    installResult,
+                    `exit code 0, but ${this.testAdapterDir} does not exist`,
+                ),
+            );
+        }
 
         debug('  => done!');
     }
