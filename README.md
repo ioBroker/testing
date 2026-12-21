@@ -127,6 +127,25 @@ Two integration test runs on the same machine collide, because both start their 
 
 Leave this unset in workflow-based tests on GitHub: each job runs on its own machine, so there is nothing to separate, and the repochecker expects the default output of `npm run test:integration` in the job log.
 
+### Changing the adapter configuration (Integration test)
+
+`harness.changeAdapterConfig(adapterName, changes)` changes the instance object `system.adapter.<adapterName>.0`. The adapter reads its configuration when it starts, so call it before `startAdapter()` or `startAdapterAndWait()`:
+
+```ts
+await harness.changeAdapterConfig("my-adapter", {
+	native: {
+		host: "127.0.0.1",
+		password: "secret", // plain text, even if it is listed in `encryptedNative`
+	},
+});
+await harness.startAdapterAndWait();
+```
+
+-   `changes` is merged into the existing object, everything you leave out keeps its value. Arrays are merged by index, so a shorter array does not remove the remaining entries.
+-   Since version 6.1.0, the `native` properties listed in `encryptedNative` are encrypted automatically. Pass them in plain text. If your test encrypts them itself, the adapter gets an unreadable value instead of the password. Only strings at the top level of `native` are encrypted.
+-   `getAdapterConfig(adapterName?)` returns the instance object with these properties decrypted. Without a name, it reads the adapter under test.
+-   `encryptValue(value)` and `decryptValue(value)` encrypt and decrypt a single string, e.g. if you write the instance object yourself through `harness.objects`.
+
 ### Checking the adapter log (Integration test)
 
 The test harness captures everything the adapter under test prints while it is running, so tests can check
