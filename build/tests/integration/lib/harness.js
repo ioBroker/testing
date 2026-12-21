@@ -39,13 +39,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.TestHarness = void 0;
 exports.parseAdapterLogLine = parseAdapterLogLine;
 const async_1 = require("alcalzone-shared/async");
-const objects_1 = require("alcalzone-shared/objects");
 const node_child_process_1 = require("node:child_process");
 const debug_1 = __importDefault(require("debug"));
 const node_events_1 = require("node:events");
 const os = __importStar(require("node:os"));
 const path = __importStar(require("node:path"));
 const adapterTools_1 = require("../../../lib/adapterTools");
+const extend_1 = require("../../../lib/extend");
 const tools_1 = require("./tools");
 const debug = (0, debug_1.default)('testing:integration:TestHarness');
 const isWindows = /^win/.test(process.platform);
@@ -331,7 +331,7 @@ class TestHarness extends node_events_1.EventEmitter {
         const adapterInstanceId = `system.adapter.${adapterName}.0`;
         const obj = await this.dbConnection.getObject(adapterInstanceId);
         if (obj) {
-            (0, objects_1.extend)(obj, await this.encryptNativeChanges(obj, changes));
+            (0, extend_1.extend)(obj, await this.encryptNativeChanges(obj, changes));
             await this.dbConnection.setObject(adapterInstanceId, obj);
         }
     }

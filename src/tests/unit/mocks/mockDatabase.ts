@@ -1,4 +1,4 @@
-import { extend } from 'alcalzone-shared/objects';
+import { extend } from '../../../lib/extend';
 import { str2regex } from '../../../lib/str2regex';
 import type { MockAdapter } from './mockAdapter';
 

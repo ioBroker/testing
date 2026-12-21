@@ -1,8 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createAdapterMock = createAdapterMock;
-const objects_1 = require("alcalzone-shared/objects");
 const sinon_1 = require("sinon");
+const extend_1 = require("../../../lib/extend");
 const mockLogger_1 = require("./mockLogger");
 const tools_1 = require("./tools");
 // Define here which methods were implemented manually, so we can hook them up with a real stub
@@ -201,7 +201,7 @@ function createAdapterMock(db, options = {}) {
                 id = `${ret.namespace}.${id}`;
             }
             const existing = db.getObject(id) || {};
-            const target = (0, objects_1.extend)({}, existing, obj);
+            const target = (0, extend_1.extend)({}, existing, obj);
             target._id = id;
             db.publishObject(target);
             const callback = getCallback(...args);

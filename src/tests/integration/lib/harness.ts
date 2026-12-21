@@ -1,11 +1,11 @@
 import { wait } from 'alcalzone-shared/async';
-import { extend } from 'alcalzone-shared/objects';
 import { type ChildProcess, spawn } from 'node:child_process';
 import debugModule from 'debug';
 import { EventEmitter } from 'node:events';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { getAdapterExecutionMode, getAdapterName, getAppName, locateAdapterMainFile } from '../../../lib/adapterTools';
+import { extend } from '../../../lib/extend';
 import type { DBConnection } from './dbConnection';
 import { getTestAdapterDir, getTestControllerDir } from './tools';
 

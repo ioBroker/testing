@@ -1,5 +1,5 @@
-import { extend } from 'alcalzone-shared/objects';
 import { stub } from 'sinon';
+import { extend } from '../../../lib/extend';
 import type { MockDatabase } from './mockDatabase';
 import { createLoggerMock, type MockLogger } from './mockLogger';
 import {

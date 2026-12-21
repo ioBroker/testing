@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MockDatabase = void 0;
 exports.createAsserts = createAsserts;
-const objects_1 = require("alcalzone-shared/objects");
+const extend_1 = require("../../../lib/extend");
 const str2regex_1 = require("../../../lib/str2regex");
 const objectTemplate = Object.freeze({
     type: 'state',
@@ -36,20 +36,20 @@ class MockDatabase {
         if (obj.type == null) {
             throw new Error('An object must have a type');
         }
-        const completeObject = (0, objects_1.extend)({}, objectTemplate, obj);
+        const completeObject = (0, extend_1.extend)({}, objectTemplate, obj);
         this.objects.set(obj._id, completeObject);
     }
     publishObjects(...objects) {
         objects.forEach(this.publishObject.bind(this));
     }
     publishStateObjects(...objects) {
-        objects.map(obj => (0, objects_1.extend)({}, obj, { type: 'state' })).forEach(this.publishObject.bind(this));
+        objects.map(obj => (0, extend_1.extend)({}, obj, { type: 'state' })).forEach(this.publishObject.bind(this));
     }
     publishChannelObjects(...objects) {
-        objects.map(obj => (0, objects_1.extend)({}, obj, { type: 'channel' })).forEach(this.publishObject.bind(this));
+        objects.map(obj => (0, extend_1.extend)({}, obj, { type: 'channel' })).forEach(this.publishObject.bind(this));
     }
     publishDeviceObjects(...objects) {
-        objects.map(obj => (0, objects_1.extend)({}, obj, { type: 'device' })).forEach(this.publishObject.bind(this));
+        objects.map(obj => (0, extend_1.extend)({}, obj, { type: 'device' })).forEach(this.publishObject.bind(this));
     }
     deleteObject(objOrID) {
         this.objects.delete(typeof objOrID === 'string' ? objOrID : objOrID._id);
@@ -60,7 +60,7 @@ class MockDatabase {
             this.deleteState(id);
             return;
         }
-        const completeState = (0, objects_1.extend)({}, stateTemplate, state);
+        const completeState = (0, extend_1.extend)({}, stateTemplate, state);
         this.states.set(id, completeState);
     }
     deleteState(id) {

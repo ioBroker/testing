@@ -261,6 +261,13 @@ describe('TestHarness', () => {
             expect(obj.native.token).to.equal(null);
         });
 
+        it('keeps arrays that are not in the config yet', async () => {
+            await harness.changeAdapterConfig('test-adapter', { native: { devices: [{ ip: '127.0.0.1' }] } });
+
+            const obj = dbConnection.objects.get('system.adapter.test-adapter.0');
+            expect(obj.native.devices).to.deep.equal([{ ip: '127.0.0.1' }]);
+        });
+
         it('works for instances without encryptedNative', async () => {
             dbConnection.objects.set('system.adapter.other.0', {
                 type: 'instance',
