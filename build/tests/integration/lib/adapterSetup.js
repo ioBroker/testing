@@ -161,6 +161,14 @@ class AdapterSetup {
         }
         debug('  => done!');
     }
+    /**
+     * Removes what an earlier test run left of the adapter in the databases: its instances, their objects and states,
+     * and the adapter object `system.adapter.<name>`.
+     *
+     * The adapter object has to go too: `iobroker add` only reads io-package.json when it is missing, and builds
+     * the instance from it otherwise. In a test directory that is used again, the instance would get the `common`
+     * and the `native` defaults of the io-package.json of the first run.
+     */
     async deleteOldInstances(dbConnection) {
         debug('Removing old adapter instances...');
         const allKeys = new Set([...(await dbConnection.getObjectIDs()), ...(await dbConnection.getStateIDs())]);
@@ -169,6 +177,7 @@ class AdapterSetup {
         const belongsToAdapter = (id) => {
             return (instanceRegex.test(id) ||
                 instanceObjsRegex.test(id) ||
+                id === `system.adapter.${this.adapterName}` ||
                 id === this.adapterName ||
                 id === `${this.adapterName}.admin`);
         };
