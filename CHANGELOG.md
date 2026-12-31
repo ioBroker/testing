@@ -4,6 +4,9 @@
 	PLACEHOLDER for the next version:
 	## **WORK IN PROGRESS**
 -->
+## **WORK IN PROGRESS**
+* (@Garfonso) Fixed: in a test directory that is used again, the integration tests started the adapter with the `common` and the `native` defaults of the `io-package.json` of the first run. Only the instances were removed before a run, not the adapter object `system.adapter.<name>`, and `iobroker add` builds the instance from that object when it exists. A new setting with a default was missing in local test runs, while CI, which starts with an empty directory, had it
+
 ## 6.3.6 (2026-12-15)
 * (@GermanBluefox) Fixed: when `npm i` in the test directory failed, the integration tests went on as if nothing had happened, because the exit code was ignored and npm's error output was thrown away. They failed later with an unrelated message, and the cause was nowhere in the log. Installing JS-Controller or the adapter now fails right away with npm's exit code and its stderr, and also when npm exits with code 0 but the package is not in `node_modules`. A failing `npm uninstall --package-lock-only` before the adapter installation is printed as a warning
 

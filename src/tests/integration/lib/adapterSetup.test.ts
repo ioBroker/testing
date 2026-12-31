@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import * as sinon from 'sinon';
 import * as executeCommandModule from '../../../lib/executeCommand';
 import { AdapterSetup } from './adapterSetup';
+import type { DBConnection } from './dbConnection';
 import { getTestAdapterDir } from './tools';
 
 use(chaiAsPromised);
@@ -97,5 +98,75 @@ describe('AdapterSetup.installAdapterInTestDir()', () => {
         expect(warn.firstCall.args[0]).to.match(
             /Removing iobroker\.demo from package-lock\.json .+ failed \(exit code 1\)!\nstderr:\nnpm error something/,
         );
+    });
+});
+
+describe('AdapterSetup.deleteOldInstances()', () => {
+    let tmp: string;
+    let adapterDir: string;
+
+    beforeEach(() => {
+        tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'testing-adapter-instances-'));
+        adapterDir = path.join(tmp, 'ioBroker.demo');
+        fs.outputJSONSync(path.join(adapterDir, 'package.json'), { name: 'iobroker.demo', version: '0.0.1' });
+        fs.outputJSONSync(path.join(adapterDir, 'io-package.json'), { common: { name: 'demo' } });
+    });
+
+    afterEach(() => {
+        fs.removeSync(tmp);
+    });
+
+    /**
+     * The databases of a test directory, as far as `deleteOldInstances` uses them
+     *
+     * @param objects IDs of the objects
+     * @param states IDs of the states
+     */
+    function fakeDb(
+        objects: string[],
+        states: string[],
+    ): { db: DBConnection; objects: Set<string>; states: Set<string> } {
+        const objectIds = new Set(objects);
+        const stateIds = new Set(states);
+        const db = {
+            getObjectIDs: () => Promise.resolve([...objectIds]),
+            getStateIDs: () => Promise.resolve([...stateIds]),
+            delObject: (id: string) => Promise.resolve(void objectIds.delete(id)),
+            delState: (id: string) => Promise.resolve(void stateIds.delete(id)),
+        } as unknown as DBConnection;
+        return { db, objects: objectIds, states: stateIds };
+    }
+
+    it('removes the adapter object, so the next instance is built from the current io-package.json', async () => {
+        const { db, objects } = fakeDb(['system.adapter.demo', 'system.adapter.demo.0'], []);
+        await new AdapterSetup(adapterDir, path.join(tmp, 'test')).deleteOldInstances(db);
+        expect([...objects]).to.deep.equal([]);
+    });
+
+    it('removes the instances with their objects and states, and nothing of other adapters', async () => {
+        const { db, objects, states } = fakeDb(
+            [
+                'system.adapter.demo.0',
+                'system.adapter.demo.1',
+                'demo',
+                'demo.admin',
+                'demo.0.info.connection',
+                'system.adapter.demo2',
+                'system.adapter.demo2.0',
+                'system.adapter.admin.0',
+                'demo2.0.info.connection',
+                'system.config',
+            ],
+            ['system.adapter.demo.0.alive', 'demo.0.info.connection', 'system.adapter.demo2.0.alive'],
+        );
+        await new AdapterSetup(adapterDir, path.join(tmp, 'test')).deleteOldInstances(db);
+        expect([...objects]).to.deep.equal([
+            'system.adapter.demo2',
+            'system.adapter.demo2.0',
+            'system.adapter.admin.0',
+            'demo2.0.info.connection',
+            'system.config',
+        ]);
+        expect([...states]).to.deep.equal(['system.adapter.demo2.0.alive']);
     });
 });
